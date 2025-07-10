@@ -13,7 +13,7 @@ class TargetDetection3Handler(IStageStateHandler):
 
         balloons = self.stage.target_detection.detect(frame)
         for balloon in balloons:
-            if balloon.locked_id is not None:
+            if balloon.locked_id != None:
                 self.stage.add_to_target_list(balloon)
                 print(f"{len(self.stage.target_baloon_list)} balon tespit edildi.")
 

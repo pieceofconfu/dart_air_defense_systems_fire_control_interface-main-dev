@@ -11,6 +11,7 @@ class TargetDetectionStage3(BaseTargetDetection):
         self.shape_model = YOLO(shape_model_path)
         self.qr_detector = ReadQrFromFrame()
         self.rotation_list = []
+        self.shape_list = []
 
     def detect(self, frame):
         """Ana hedefleri tespit eder."""
@@ -27,28 +28,30 @@ class TargetDetectionStage3(BaseTargetDetection):
         return balloons
 
     def detect_shape(self, frame):
-        """Şekil tespiti yapar."""
         results = self.shape_model(frame)
-
         for result in results:
             for box in result.boxes:
                 label = self.shape_model.names[int(box.cls[0])]
-                return label
-            
+                if label != " ":
+                    self.shape_list.append(label)
+
+                if len(self.shape_list) >= 10:
+                    mod_shape = statistics.mode(self.shape_list)
+                    self.shape_list.clear()
+                    return mod_shape
         return ""
+
+        
 
     def detect_qr(self, frame):
         """QR koddan bölge tespiti yapar"""
         qr_direction = self.qr_detector.read_qr_from_frame(frame)
-        return qr_direction
-        # if qr_direction:
+        # if qr_direction is not " ":
         #     self.rotation_list.append(qr_direction)
-        # if len(self.rotation_list) >= 3:
-        #     try:
-        #         mod_rotation = statistics.mode(self.rotation_list)
-        #         self.rotation_list.clear()
-        #         print("QR MOD YÖN:", mod_rotation)
-        #         return mod_rotation
-        #     except statistics.StatisticsError:
-        #         self.rotation_list.clear()
-        #         return None
+        # if len(self.rotation_list) >= 10:
+        #     mod_rotation = statistics.mode(self.rotation_list)
+        #     self.rotation_list.clear()
+        #     print("QR MOD YÖN:", mod_rotation)
+        #     self.rotation_list.clear()
+            # return mod_rotation
+        return qr_direction
