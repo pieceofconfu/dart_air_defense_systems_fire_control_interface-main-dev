@@ -19,6 +19,8 @@ class EngagementCheckHandler(IStageStateHandler):
             if self.stage.show_message():
                 self.stage.logger_service.add_log("Angajman ONAYLANDI: " + str(self.stage.rules_of_engagement.toString()))
                 self.stage.movement_service.move_to_region(region=self.stage.rules_of_engagement.region)
+                self.stage.ui_updater.update_engagement_label(self.stage.rules_of_engagement)
+
             else:
                 self.stage.rules_of_engagement.delete()
                 self.stage.ui_updater.update_target_sought_image("media/dart_logo.png")

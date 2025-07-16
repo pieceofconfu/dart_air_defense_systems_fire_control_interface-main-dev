@@ -65,8 +65,8 @@ class Balloon:
         return (self.y1 + self.y2) / 2
     
     def get_degree_x(self):
-        return int((self.x1 + self.x2)/11)
+        return int(((self.x1 + self.x2)/8.5)+177) % 360
 
     def get_degree_y(self):
-        return int((self.y1 + self.y2)/6)
+        return int(68-(int((self.y1+self.y2)/2)-455.5)*(60/911))
     

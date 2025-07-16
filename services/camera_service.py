@@ -10,3 +10,7 @@ class ICameraService(ABC):
     def release(self):
         """Release the camera resources"""
         pass 
+
+    @abstractmethod
+    def set_device(self, device):
+        pass

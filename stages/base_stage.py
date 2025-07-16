@@ -10,6 +10,7 @@ from services.logger_service import ILoggerService
 from services.joystick_service import IJoystickService
 from services.movement_service import IMovementService
 from services.main_controller_service import IMainController
+from services.fire_service import IFireService
 from injector import inject
 
 class BaseStage(ABC):
@@ -25,7 +26,8 @@ class BaseStage(ABC):
         logger_service: ILoggerService,
         joystick_service: IJoystickService,
         movement_service: IMovementService,
-        main_controller_service: IMainController
+        main_controller_service: IMainController,
+        fire_service: IFireService
     ):
         self.cv2 = cv2 
         self.camera_service = camera_service
@@ -38,6 +40,7 @@ class BaseStage(ABC):
         self.temp_target_baloon_list = []
         self.joystick_service = joystick_service
         self.movement_service = movement_service
+        self.fire_service = fire_service
 
     @abstractmethod
     def stage_algorithm(self, video_frame_label):
@@ -72,26 +75,26 @@ class BaseStage(ABC):
         self.logger_service.add_log("Atış gerçekleştirildi..")
         print("base stage fire method")
 
-    # def center_empty(self, baloon, frame_width=1920, frame_height=1080, threshold_x=30, threshold_y=30):
-    # ##
-    #     frame_center_x = frame_width // 2
-    #     frame_center_y = frame_height // 2
-    #     self.frame_center_x = frame_center_x
-    #     self.frame_center_y = frame_center_y
+    def center_empty(self, baloon, frame_width=1920, frame_height=1080, threshold_x=30, threshold_y=30):
+    ##
+        frame_center_x = frame_width // 2
+        frame_center_y = frame_height // 2
+        self.frame_center_x = frame_center_x
+        self.frame_center_y = frame_center_y
 
-    #     target_x = int((self.target_detector.x1 + self.target_detector.x2) / 2)
-    #     target_y = int((self.target_detector.y1 + self.target_detector.y2) / 2)
+        target_x = int((self.target_detector.x1 + self.target_detector.x2) / 2)
+        target_y = int((self.target_detector.y1 + self.target_detector.y2) / 2)
 
-    #     x_diff = abs(target_x - frame_center_x)
-    #     y_diff = abs(target_y - frame_center_y)
+        x_diff = abs(target_x - frame_center_x)
+        y_diff = abs(target_y - frame_center_y)
         
-    #     return not (x_diff <= threshold_x and y_diff <= threshold_y)
+        return not (x_diff <= threshold_x and y_diff <= threshold_y)
 
-    # def move_publish(self):
-    #     #
-    #     x1 = self.target_detector.x1
-    #     x2 = self.target_detector.x2
-    #     y1 = self.target_detector.y1
-    #     y2 = self.target_detector.y2
-    #     self.publisher.send_data_pos(x1, x2, y1, y2)
+    def move_publish(self):
+        #
+        x1 = self.target_detector.x1
+        x2 = self.target_detector.x2
+        y1 = self.target_detector.y1
+        y2 = self.target_detector.y2
+        self.publisher.send_data_pos(x1, x2, y1, y2)
  

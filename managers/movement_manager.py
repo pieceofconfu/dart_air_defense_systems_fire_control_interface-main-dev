@@ -1,35 +1,88 @@
 from model.balloon import Balloon
-from util.comm_class import Publisher
 from injector import singleton
 from services.movement_service import IMovementService
+from services.publisher_service import IPublisherService
+from injector import inject
 
 @singleton
 class MovementManager(IMovementService):
-    PROHIBITED_ZONE_MIN_X_DEGREE = 0
-    PROHIBITED_ZONE_MAX_X_DEGREE = 360
-    PROHIBITED_ZONE_MIN_Y_DEGREE = 0
-    PROHIBITED_ZONE_MAX_Y_DEGREE = 270
+    PROHIBITED_ZONE_MIN_X_DEGREE = 222
+    PROHIBITED_ZONE_MAX_X_DEGREE = 132
+    
+    PROHIBITED_ZONE_MIN_Y_DEGREE = 38
+    PROHIBITED_ZONE_MAX_Y_DEGREE = 98
 
-    def __init__(self, publisher: Publisher):
-        self.current_x = 0
-        self.current_y = 0
+    vertical_zones = []
+    horizontal_zones = []
+    
+    @inject
+    def __init__(self, publisher: IPublisherService):
+        self.current_x = 357
+        self.current_y = 68
         self.publisher = publisher
+        self.active = True
+    
+    def is_in_restricted_area_x(self, new_x: int) -> bool:
+        new_x = self.normalize_degree(new_x)
+        min_x = self.normalize_degree(self.PROHIBITED_ZONE_MIN_X_DEGREE)
+        max_x = self.normalize_degree(self.PROHIBITED_ZONE_MAX_X_DEGREE)
+        return not self.is_in_wrapped_range(new_x, min_x, max_x)
 
-    def is_in_restricted_area(self, dx: int, dy: int) -> bool:
-        if (self.PROHIBITED_ZONE_MIN_X_DEGREE < self.current_x + dx < self.PROHIBITED_ZONE_MAX_X_DEGREE):
-            return True
-        if (self.PROHIBITED_ZONE_MIN_Y_DEGREE < self.current_y + dy < self.PROHIBITED_ZONE_MAX_Y_DEGREE):
-            return True
-        return False
+    def is_in_restricted_area_y(self, new_y: int) -> bool:
+        new_y = self.normalize_degree(new_y)
+        min_y = self.normalize_degree(self.PROHIBITED_ZONE_MIN_Y_DEGREE)
+        max_y = self.normalize_degree(self.PROHIBITED_ZONE_MAX_Y_DEGREE)
+        return not self.is_in_wrapped_range(new_y, min_y, max_y)
 
+    
+    def get_next_valid_x(self, desired_x: int) -> int:
+        desired_x = self.normalize_degree(desired_x)
+        min_x = self.normalize_degree(self.PROHIBITED_ZONE_MIN_X_DEGREE)
+        max_x = self.normalize_degree(self.PROHIBITED_ZONE_MAX_X_DEGREE)
+
+        if self.is_in_wrapped_range(desired_x, min_x, max_x):
+            return desired_x
+
+        # Hedef yasaklı alandaysa, güvenli sınıra yönlendir
+        if self.current_x < desired_x:
+            return self.normalize_degree(min_x)
+        else:
+            return self.normalize_degree(max_x)
+
+    def get_next_valid_y(self, desired_y: int) -> int:
+        desired_y = self.normalize_degree(desired_y)
+        min_y = self.normalize_degree(self.PROHIBITED_ZONE_MIN_Y_DEGREE)
+        max_y = self.normalize_degree(self.PROHIBITED_ZONE_MAX_Y_DEGREE)
+
+        if self.is_in_wrapped_range(desired_y, min_y, max_y):
+            return desired_y
+
+        if self.current_y < desired_y:
+            return self.normalize_degree(min_y)
+        else:
+            return self.normalize_degree(max_y)
+
+        
     def move(self, joystick_x: int, joystick_y: int):
-        if 0 <= self.current_x <= 360:
-            self.current_x += int((joystick_x - 49) / 10)
-        if 0 <= self.current_y <= 360:
-            self.current_y += int((joystick_y - 49) / 10)
-        self.current_x = max(0, min(360, self.current_x))
-        self.current_y = max(0, min(360, self.current_y))
+        if not self.active:
+            return
+
+        delta_x = int((joystick_x - 49) / 10)
+        delta_y = int((joystick_y - 49) / 10)
+
+        desired_x = self.normalize_degree(self.current_x + delta_x)
+        desired_y = self.normalize_degree(self.current_y + delta_y)
+
+        if self.is_in_restricted_area_x(desired_x) or self.is_in_restricted_area_y(desired_y):
+            # Hareket iptal, çünkü yasaklı alana çıkıyor
+            return
+
+        self.current_x = desired_x
+        self.current_y = desired_y
+
         self.publisher.send_data_poss(self.current_x, self.current_y)
+
+
 
     def move_to_region(self, region):
         # Implement region logic as needed
@@ -39,3 +92,44 @@ class MovementManager(IMovementService):
         self.current_x = balloon.get_degree_x()
         self.current_y = balloon.get_degree_y()
         self.publisher.send_data_pos(balloon) 
+
+    def is_active(self):
+        return self.active
+    
+    def start_joystick_movement(self):
+        self.active = True
+
+    def stop_joystick_movement(self):
+        self.active = False
+
+    def set_horizontal_zone(self, zone: str):
+        if zone == '':
+            self.horizontal_zones = []
+            return
+        
+        z = zone.replace(" ", "")
+        parts = z.split(',')
+        ranges = [tuple(map(int, part.split('/'))) for part in parts]
+        self.horizontal_zones = ranges
+
+    def set_vertical_zone(self, zone: str):
+        if zone == '':
+            self.vertical_zones = []
+            return
+        
+        z = zone.replace(" ", "")
+        parts = z.split(',')
+        ranges = [tuple(map(int, part.split('/'))) for part in parts]
+        self.vertical_zones = ranges
+
+
+    def normalize_degree(self, degree: int) -> int:
+        """Normalize any degree into the 0-359 range."""
+        return degree % 360
+
+    def is_in_wrapped_range(self, value: int, start: int, end: int) -> bool:
+        """Check if a value is within a wrapped range like 330-30."""
+        if start <= end:
+            return start <= value <= end
+        else:
+            return value >= start or value <= end

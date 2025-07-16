@@ -14,7 +14,7 @@ from services.main_controller_service import IMainController
 from handler.stage_handler.stage_1_state_handler import Stage1StateHandler
 from handler.joystick_control_handler import JoystickControlHandler
 from handler.target_detection_handler.target_detection_1_handler import TargetDetection1Handler
-from util.comm_class import Publisher
+from services.fire_service import IFireService
 
 class Stage1(BaseStage):
 
@@ -30,7 +30,7 @@ class Stage1(BaseStage):
         joystick_service: IJoystickService,
         movement_service: IMovementService,
         main_controller_service: IMainController,
-        
+        fire_service: IFireService
     ):
         super().__init__(
             camera_service,
@@ -41,47 +41,16 @@ class Stage1(BaseStage):
             joystick_service,
             movement_service,
             main_controller_service,
-            
+            fire_service
         )
         self.ui_updater = Stage1UiUpdater()
-        self.publisher = Publisher()
         self.target_detection = target_detection
         self.state_handler = Stage1StateHandler(
-            JoystickControlHandler(self.joystick_service, self.movement_service, self.find_target_service),
-            TargetDetection1Handler(self, self.logger_service, self.movement_service, self.main_controller_service, self.target_detection)
+            JoystickControlHandler(self.joystick_service, self.movement_service, self.find_target_service, self.fire_service),
+            TargetDetection1Handler(self, self.logger_service, self.movement_service, self.main_controller_service, self.target_detection),
         )
 
     def stage_algorithm(self, frame):
-
-        # if self.joystick_service._running:
-        #     self.movement.move(self.joystick_service.get_x(), self.joystick_service.get_y())   
-
-        # if self.find_target_service.get_status():
-
-        #     self.joystick_service.stop()
-
-        #     self.temp_target_baloon_list.clear()
-
-        #     self.main_controller_service.set_target_detection(self.target_detection)
-            
-        #     balloons = self.target_detection.detect(frame) 
-
-        #     for balloon in balloons:
-        #         if balloon.locked_id is not None:
-        #             self.add_to_target_list(balloon)
-        #             print(str(len(self.target_baloon_list)))
-
-        #     new_ids = set(balloon.locked_id for balloon in self.temp_target_baloon_list)
-        #     self.target_baloon_list = [balloon for balloon in self.target_baloon_list if balloon.locked_id in new_ids]
-
-        #     if len(self.target_baloon_list) > 0:
-        #         self.logger_service.add_log(f"{str(len(self.target_baloon_list))} adet hedef bulundu.")
-        #         self.find_target_service.turn_off()
-                
-        #     else:
-        #         self.logger_service.add_log("Hedef aranıyor..")
-        # else:
-        #     self.joystick_service.start()
 
         self.state_handler.handle(
             frame=frame,
@@ -89,7 +58,10 @@ class Stage1(BaseStage):
         )
         
     def control_button_clicked(self):
-        self.publisher.send_data_shot(1)
-        self.publisher.send_data_shot(0)
-        print("Stage1 fire calisti.")
+        # if(self.fire_service.is_fire()):
+        #     self.fire_service.fire_off()
+        # else:
+        #     self.fire_service.fire_on()
 
+        #self.fire_service.fire_with_control_button()
+        pass

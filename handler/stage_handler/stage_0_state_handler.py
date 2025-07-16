@@ -7,7 +7,9 @@ class Stage0StateHandler:
         self.target_handler = target_handler
 
     def handle(self, frame, is_finding_target):
-        self.joystick_handler.handle(frame)
+        self.joystick_handler.handle()
+        self.joystick_handler.handle_fire()
+
 
         if not is_finding_target:
             return

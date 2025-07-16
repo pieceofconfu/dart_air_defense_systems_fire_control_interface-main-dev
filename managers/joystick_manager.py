@@ -41,7 +41,7 @@ class JoystickManager(IJoystickService):
                     x_str, y_str, btn_str = line.split("\t")
                     self._x = int(x_str.split(":")[1].strip())
                     self._y = int(y_str.split(":")[1].strip())
-                    # self._button_pressed = bool(int(btn_str))
+                    self._button_pressed = btn_str.split(":")[1].strip()
             except ValueError as e:
                 print(e)
                 continue

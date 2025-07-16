@@ -2,7 +2,6 @@ from injector import inject
 from stages.base_stage import BaseStage
 from PyQt5.QtGui import QImage, QPixmap
 from PyQt5.QtCore import QTimer
-import rospy
 from services.camera_service import ICameraService
 from services.system_service import ISystemService
 from services.find_target_service import IFindTargetService
@@ -16,7 +15,7 @@ from services.main_controller_service import IMainController
 from handler.stage_handler.stage_2_state_handler import Stage2StateHandler
 from handler.joystick_control_handler import JoystickControlHandler
 from handler.target_detection_handler.target_detection_2_handler import TargetDetection2Handler
-from util.comm_class import Publisher
+from services.fire_service import IFireService
 
 class Stage2(BaseStage):
     @inject
@@ -30,7 +29,8 @@ class Stage2(BaseStage):
         target_detection: TargetDetectionStage2,
         joystick_service: IJoystickService,
         movement_service: IMovementService,
-        main_controller_service: IMainController
+        main_controller_service: IMainController,
+        fire_service: IFireService
     ):
         super().__init__(
             camera_service,
@@ -40,16 +40,16 @@ class Stage2(BaseStage):
             logger_service,
             joystick_service,
             movement_service,
-            main_controller_service
+            main_controller_service,
+            fire_service
         )
         
         self.ui_updater = Stage2UiUpdater()
-        self.publisher = Publisher()
         self.target_detection = target_detection    
         self.ui_class = None
         self.state_handler = Stage2StateHandler(
-            JoystickControlHandler(self.joystick_service, self.movement_service, self.find_target_service),
-            TargetDetection2Handler(self, self.logger_service, self.movement_service, self.main_controller_service, self.target_detection),
+            JoystickControlHandler(self.joystick_service, self.movement_service, self.find_target_service, self.fire_service),
+            TargetDetection2Handler(self, self.logger_service, self.movement_service, self.main_controller_service, self.target_detection, self.fire_service),
         )
 
     def stage_algorithm(self, frame):
@@ -89,7 +89,6 @@ class Stage2(BaseStage):
             frame=frame,
             is_finding_target=self.find_target_service.get_status()
         )
-        
 
     def control_button_clicked(self):
         print("Stage2 fire calisti.")

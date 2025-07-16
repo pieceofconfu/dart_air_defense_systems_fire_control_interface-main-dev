@@ -58,9 +58,19 @@ class TargetDetectionStage2(BaseTargetDetection):
 
             print(f"🟢 ID {track_id} | Kalman: x={pred_x:.2f}, y={pred_y:.2f} | Gelecek: x={future_x:.2f}, y={future_y:.2f}")
 
-            # Balloon nesnesi oluştur
             label = self.model.names[int(result.boxes.cls[0].tolist())]
-            balloon = Balloon(track_id, future_x, future_y, pred_x, pred_y, label, frame.copy(), x1, x2, y1, y2)
-            balloons.append(balloon)
+
+            cv2.rectangle(frame, (int(x1), int(y1)), (int(x2), int(y2)), (255, 0, 0), 2)
+
+            # Yazıyı dikdörtgenin üstüne yerleştir
+            cv2.putText(frame, label, (int(x1), int(y1) - 10), cv2.FONT_HERSHEY_SIMPLEX,
+                        0.9, (255, 0, 0), 2)
+            
+            cv2.circle(frame, (int((x1+x2)/2), int((y1+y2)/2)), 5, (255, 0, 0), -1)
+
+            # Balloon nesnesi oluştur
+            if label == "Dusman":
+                balloon = Balloon(track_id, future_x, future_y, pred_x, pred_y, label, frame.copy(), x1, x2, y1, y2)
+                balloons.append(balloon)
 
         return balloons

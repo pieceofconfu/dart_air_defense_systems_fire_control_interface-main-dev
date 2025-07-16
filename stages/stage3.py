@@ -21,9 +21,7 @@ from handler.stage_handler.stage3_state_handler import Stage3StateHandler
 from handler.joystick_control_handler import JoystickControlHandler
 from handler.engagement_check_handler import EngagementCheckHandler
 from handler.target_detection_handler.target_detection_3_handler import TargetDetection3Handler
-from util.qr_detector import ReadQrFromFrame
-
-
+from services.fire_service import IFireService
 
 class Stage3(BaseStage):
     @inject
@@ -37,7 +35,8 @@ class Stage3(BaseStage):
         target_detection: TargetDetectionStage3,
         joystick_service: IJoystickService,
         movement_service: IMovementService,
-        main_controller_service: IMainController
+        main_controller_service: IMainController,
+        fire_service: IFireService
     ):
         super().__init__(
             camera_service,
@@ -47,7 +46,8 @@ class Stage3(BaseStage):
             logger_service,
             joystick_service,
             movement_service,
-            main_controller_service
+            main_controller_service,
+            fire_service
         )
         
         self.target_detection = target_detection
@@ -60,9 +60,9 @@ class Stage3(BaseStage):
         self.rules_of_engagement = Engagement("", "")
         self.ui_class = None
         self.state_handler = Stage3StateHandler(
-            JoystickControlHandler(self.joystick_service, self.movement_service, self.find_target_service),
+            JoystickControlHandler(self.joystick_service, self.movement_service, self.find_target_service, self.fire_service),
             EngagementCheckHandler(self),
-            TargetDetection3Handler(self, self.logger_service, self.movement_service)
+            TargetDetection3Handler(self, self.logger_service, self.movement_service, fire_service)
         )
         
     def stage_algorithm(self, frame):
@@ -82,19 +82,16 @@ class Stage3(BaseStage):
         
     # angajmanı tespit et
     def get_engagement(self, frame):
-        region = self.target_detection.detect_qr(frame)
-        if region is None:
-            region = ""
-    
-        shape = self.target_detection.detect_shape(frame)
-        if shape is None:
-            shape = ""
-    
-        print("bölge: ", region)
-        print("şekil: ", shape)
-    
-        return Engagement(region, shape)
+        
+        region = self.target_detection.detect_region_with_qr(frame)
+        if(region):
+            print("bölge: ", region)
 
+        shape = self.target_detection.detect_shape(frame)
+        if(shape):
+            print("şekil: ", shape)
+
+        return Engagement(region, shape)
 
     def show_message(self):
         msg_box = QMessageBox()
@@ -112,22 +109,3 @@ class Stage3(BaseStage):
 
     def control_button_clicked(self):
         print("Stage3 fire calisti.")
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        """ --------------------------------------------------------- """
-        
-        
-        
-
-    

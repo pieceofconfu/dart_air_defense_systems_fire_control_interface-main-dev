@@ -1,0 +1,19 @@
+# services/publisher_service.py
+from abc import ABC, abstractmethod
+
+class IPublisherService(ABC):
+    @abstractmethod
+    def send_data_poss(self, x: int, y: int):
+        pass
+
+    @abstractmethod
+    def send_data_pos(self, baloon):
+        pass
+
+    @abstractmethod
+    def send_data_shot(self, shot: int):
+        pass
+
+    @abstractmethod
+    def send_engagement_direction(self, mod_rotation: str):
+        pass

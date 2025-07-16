@@ -14,6 +14,7 @@ from services.main_controller_service import IMainController
 from handler.stage_handler.stage_0_state_handler import Stage0StateHandler
 from handler.joystick_control_handler import JoystickControlHandler
 from handler.target_detection_handler.target_detection_0_handler import TargetDetection0Handler
+from services.fire_service import IFireService
 
 class Stage0(BaseStage):
 
@@ -28,7 +29,8 @@ class Stage0(BaseStage):
         target_detection: TargetDetectionStage0,
         joystick_service: IJoystickService,
         movement_service: IMovementService,
-        main_controller_service: IMainController
+        main_controller_service: IMainController,
+        fire_service: IFireService
     ):
         super().__init__(
             camera_service,
@@ -38,12 +40,13 @@ class Stage0(BaseStage):
             logger_service,
             joystick_service,
             movement_service,
-            main_controller_service
+            main_controller_service,
+            fire_service
         )
         self.ui_updater = Stage0UiUpdater()
         self.target_detection = target_detection
         self.state_handler = Stage0StateHandler(
-            JoystickControlHandler(self.joystick_service, self.movement_service, self.find_target_service),
+            JoystickControlHandler(self.joystick_service, self.movement_service, self.find_target_service, self.fire_service),
             TargetDetection0Handler(self, self.logger_service, self.movement_service, self.main_controller_service, self.target_detection),
         )
 
@@ -67,4 +70,7 @@ class Stage0(BaseStage):
         )
      
     def control_button_clicked(self):
-        print("Stage0 fire calisti.")
+        if(self.fire_service.is_fire()):
+            self.fire_service.fire_off()
+        else:
+            self.fire_service.fire_on()
