@@ -2,8 +2,8 @@ import math
 class  CalculationSizeDistance:
     #
     def __init__(self):
-        self.frame_center_x = 960
-        self.frame_center_y = 540
+        self.frame_center_x = 1541 / 2
+        self.frame_center_y = 911 / 2
 
     def calculate_size_from_box(self, x1, y1, x2, y2):
         

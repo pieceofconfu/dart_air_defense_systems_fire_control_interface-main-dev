@@ -1,1 +1,1 @@
-JOYSTICK_PORT = "/dev/ttyACM1"
+JOYSTICK_PORT = "/dev/ttyACM0"

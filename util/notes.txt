@@ -1,1 +1,14 @@
 $ pip install opencv-python==4.3.0.36
+
+
+for ldr
+source devel/setup.bash
+rosrun tfmini_ros tfmini_sub.py (in catkin ws)
+rosrun tfmini_ros tfmini_ros_node _port:=/dev/ttyUSB0 _frame_id:=laser_frame
+
+-------------------------------------
+roslaunch tfmini_ros tfmini.launch 
+rosrun tfmini_ros tfmini_sub.py
+
+rosrun rosserial_arduino serial_node.py /dev/ttyACM1 _baud:=57600
+sudo chmod 666 /dev/ttyACM0

@@ -1,10 +1,11 @@
+
 from pyzbar.pyzbar import decode
 from PIL import Image
 import cv2
 
-class ReadQrFromFrame:
+class QrDetector:
       
-    def read_qr_from_frame(self, frame):
+    def detect(self, frame):
         pil_img = Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
         qr_codes = decode(pil_img)
 
@@ -18,4 +19,4 @@ class ReadQrFromFrame:
             if data in ["A", "B"]:
                 return data
 
-        return None
+        return ""
