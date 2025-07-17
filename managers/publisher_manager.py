@@ -2,12 +2,14 @@
 import rospy
 from std_msgs.msg import Int32
 from services.publisher_service import IPublisherService
+from services.publisher_service import IPublisherService
 
 class PublisherManager(IPublisherService):
     def __init__(self):
         self.pub_x1 = rospy.Publisher('x_pos_topic', Int32, queue_size=10)
         self.pub_y1 = rospy.Publisher('y_pos_topic', Int32, queue_size=10)
         self.pub_shot = rospy.Publisher('shot_topic', Int32, queue_size=10)
+        self.sub_emergency = rospy.Subscriber('button_data', Int32, self.get_emergency_button_data, queue_size=10)
         rospy.init_node('sender_node_pos', anonymous=True)
 
     def send_data_poss(self, x, y):
@@ -46,3 +48,8 @@ class PublisherManager(IPublisherService):
         msg_direction.data = direction_val
         self.pub_x1.publish(msg_direction)
         rospy.loginfo(f"Atış yönü: {msg_direction.data}")
+
+    def get_emergency_button_data(self, button_data):
+        if button_data.data == 3:
+            rospy.loginfo(f"Acil DURDURMA butonuna basıldı: {button_data.data}")
+            rospy.signal_shutdown("Acil durum nedeniyle sistem kapatıldı.")

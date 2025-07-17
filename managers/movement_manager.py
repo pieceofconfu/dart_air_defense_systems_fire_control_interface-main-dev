@@ -6,6 +6,7 @@ from injector import inject
 
 @singleton
 class MovementManager(IMovementService):
+    """ 0 İLE 360 AYNI ANDA ALT VE ÜST SINIR OLAMAZ SAKIN YAPMA """
     PROHIBITED_ZONE_MIN_X_DEGREE = 222
     PROHIBITED_ZONE_MAX_X_DEGREE = 132
     
@@ -62,7 +63,6 @@ class MovementManager(IMovementService):
         else:
             return self.normalize_degree(max_y)
 
-        
     def move(self, joystick_x: int, joystick_y: int):
         if not self.active:
             return
@@ -73,16 +73,17 @@ class MovementManager(IMovementService):
         desired_x = self.normalize_degree(self.current_x + delta_x)
         desired_y = self.normalize_degree(self.current_y + delta_y)
 
-        if self.is_in_restricted_area_x(desired_x) or self.is_in_restricted_area_y(desired_y):
-            # Hareket iptal, çünkü yasaklı alana çıkıyor
-            return
+        # Yasaklı bölge kontrolü (sabit + dinamik)
+        if (self.is_in_restricted_area_x(desired_x) or
+            self.is_in_dynamic_restricted_x(desired_x) or
+            self.is_in_restricted_area_y(desired_y) or
+            self.is_in_dynamic_restricted_y(desired_y)):
+            return  # Hareket engellendi
 
         self.current_x = desired_x
         self.current_y = desired_y
 
         self.publisher.send_data_poss(self.current_x, self.current_y)
-
-
 
     def move_to_region(self, region):
         # Implement region logic as needed
@@ -122,7 +123,6 @@ class MovementManager(IMovementService):
         ranges = [tuple(map(int, part.split('/'))) for part in parts]
         self.vertical_zones = ranges
 
-
     def normalize_degree(self, degree: int) -> int:
         """Normalize any degree into the 0-359 range."""
         return degree % 360
@@ -133,3 +133,17 @@ class MovementManager(IMovementService):
             return start <= value <= end
         else:
             return value >= start or value <= end
+        
+    def is_in_dynamic_restricted_x(self, x: int) -> bool:
+        x = self.normalize_degree(x)
+        for start, end in self.horizontal_zones:
+            if self.is_in_wrapped_range(x, self.normalize_degree(start), self.normalize_degree(end)):
+                return True
+        return False
+
+    def is_in_dynamic_restricted_y(self, y: int) -> bool:
+        y = self.normalize_degree(y)
+        for start, end in self.vertical_zones:
+            if self.is_in_wrapped_range(y, self.normalize_degree(start), self.normalize_degree(end)):
+                return True
+        return False

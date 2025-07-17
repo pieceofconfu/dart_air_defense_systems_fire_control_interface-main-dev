@@ -17,3 +17,7 @@ class IPublisherService(ABC):
     @abstractmethod
     def send_engagement_direction(self, mod_rotation: str):
         pass
+    
+    @abstractmethod
+    def get_emergency_button_data(self, button_data):
+        pass

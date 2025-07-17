@@ -14,6 +14,7 @@ import rospy
 from sensor_msgs.msg import Range
 from services.movement_service import IMovementService
 from services.fire_service import IFireService
+from services.publisher_service import IPublisherService
 
 class FireControl(QtWidgets.QMainWindow):
     @inject
@@ -26,7 +27,8 @@ class FireControl(QtWidgets.QMainWindow):
         logger_service: ILoggerService,
         stage_factory: IStageFactory,
         movement_service: IMovementService,
-        fire_service: IFireService
+        fire_service: IFireService,
+        publisher_service: IPublisherService
     ):
         super(FireControl, self).__init__()
         uic.loadUi('ui/fire_control.ui', self)
@@ -44,6 +46,7 @@ class FireControl(QtWidgets.QMainWindow):
         self.stage_factory = stage_factory
         self.movement_service = movement_service
         self.fire_service = fire_service
+        self.publisher_service = publisher_service
         
         self.init_view()
 
