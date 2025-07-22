@@ -1,6 +1,7 @@
 # managers/publisher_manager.py
 import rospy
 from std_msgs.msg import Int32
+from std_msgs.msg import Float32
 from services.publisher_service import IPublisherService
 from services.publisher_service import IPublisherService
 
@@ -29,6 +30,8 @@ class PublisherManager(IPublisherService):
         msg_y1 = Int32()
         msg_x1.data = baloon.get_degree_x()
         msg_y1.data = baloon.get_degree_y()
+        # msg_x1.data = round((baloon.get_degree_x())*1000)
+        # msg_y1.data = round((baloon.get_degree_y())*1000)
 
         self.pub_x1.publish(msg_x1)
         self.pub_y1.publish(msg_y1)

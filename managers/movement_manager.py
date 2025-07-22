@@ -7,19 +7,19 @@ from injector import inject
 @singleton
 class MovementManager(IMovementService):
     """ 0 İLE 360 AYNI ANDA ALT VE ÜST SINIR OLAMAZ SAKIN YAPMA """
-    PROHIBITED_ZONE_MIN_X_DEGREE = 222
-    PROHIBITED_ZONE_MAX_X_DEGREE = 132
+    PROHIBITED_ZONE_MIN_X_DEGREE = 49
+    PROHIBITED_ZONE_MAX_X_DEGREE = 319
     
-    PROHIBITED_ZONE_MIN_Y_DEGREE = 38
-    PROHIBITED_ZONE_MAX_Y_DEGREE = 98
+    PROHIBITED_ZONE_MIN_Y_DEGREE = 30
+    PROHIBITED_ZONE_MAX_Y_DEGREE = 90
 
     vertical_zones = []
     horizontal_zones = []
     
     @inject
     def __init__(self, publisher: IPublisherService):
-        self.current_x = 357
-        self.current_y = 68
+        self.current_x = 0 #184
+        self.current_y = 0 #60
         self.publisher = publisher
         self.active = True
     
@@ -63,6 +63,28 @@ class MovementManager(IMovementService):
         else:
             return self.normalize_degree(max_y)
 
+    # def move(self, joystick_x: int, joystick_y: int):
+    #     if not self.active:
+    #         return
+
+    #     delta_x = int((joystick_x - 49) / 10)
+    #     delta_y = int((joystick_y - 49) / 10)
+
+    #     desired_x = self.normalize_degree(self.current_x + delta_x)
+    #     desired_y = self.normalize_degree(self.current_y + delta_y)
+
+    #     # Yasaklı bölge kontrolü (sabit + dinamik)
+    #     if (self.is_in_restricted_area_x(desired_x) or
+    #         self.is_in_dynamic_restricted_x(desired_x) or
+    #         self.is_in_restricted_area_y(desired_y) or
+    #         self.is_in_dynamic_restricted_y(desired_y)):
+    #         return  # Hareket engellendi
+
+    #     self.current_x = desired_x
+    #     self.current_y = desired_y
+
+    #     self.publisher.send_data_poss(self.current_x, self.current_y)
+    
     def move(self, joystick_x: int, joystick_y: int):
         if not self.active:
             return
@@ -70,21 +92,40 @@ class MovementManager(IMovementService):
         delta_x = int((joystick_x - 49) / 10)
         delta_y = int((joystick_y - 49) / 10)
 
-        desired_x = self.normalize_degree(self.current_x + delta_x)
-        desired_y = self.normalize_degree(self.current_y + delta_y)
+        tentative_x = self.normalize_degree(self.current_x + delta_x)
+        tentative_y = self.normalize_degree(self.current_y + delta_y)
 
-        # Yasaklı bölge kontrolü (sabit + dinamik)
-        if (self.is_in_restricted_area_x(desired_x) or
-            self.is_in_dynamic_restricted_x(desired_x) or
-            self.is_in_restricted_area_y(desired_y) or
-            self.is_in_dynamic_restricted_y(desired_y)):
-            return  # Hareket engellendi
+        # X ekseni yasaklı alan kontrolü
+        if delta_x != 0:
+            if not self.is_in_wrapped_range(tentative_x, 
+                                        self.normalize_degree(self.PROHIBITED_ZONE_MIN_X_DEGREE),
+                                        self.normalize_degree(self.PROHIBITED_ZONE_MAX_X_DEGREE)) \
+            or self.is_in_dynamic_restricted_x(tentative_x):
+                # Yasak alana girmeye çalışıyorsa sınırda tut
+                tentative_x = self.get_next_valid_x(tentative_x)
+                delta_x = 0  # Hareket iptal edildi ama açı güncellendi
 
-        self.current_x = desired_x
-        self.current_y = desired_y
+        # Y ekseni yasaklı alan kontrolü
+        if delta_y != 0:
+            if not self.is_in_wrapped_range(tentative_y, 
+                                        self.normalize_degree(self.PROHIBITED_ZONE_MIN_Y_DEGREE),
+                                        self.normalize_degree(self.PROHIBITED_ZONE_MAX_Y_DEGREE)) \
+            or self.is_in_dynamic_restricted_y(tentative_y):
+                tentative_y = self.get_next_valid_y(tentative_y)
+                delta_y = 0
 
-        self.publisher.send_data_poss(self.current_x, self.current_y)
+        # Güncel açıları güncelle
+        self.current_x = tentative_x
+        self.current_y = tentative_y
 
+        # Hareket varsa publish et
+        if delta_x != 0 or delta_y != 0:
+            self.publisher.send_data_poss(self.current_x, self.current_y)
+        else:
+            # Hareket yoksa da yayınlama yapabilirsin istersen (örneğin sınırda sabit kaldığında)
+            # self.publisher.send_data_poss(self.current_x, self.current_y)
+            pass
+        
     def move_to_region(self, region):
         # Implement region logic as needed
         pass
@@ -93,6 +134,11 @@ class MovementManager(IMovementService):
         self.current_x = balloon.get_degree_x()
         self.current_y = balloon.get_degree_y()
         self.publisher.send_data_pos(balloon) 
+        
+    def dont_move(self):
+        self.publisher.send_data_poss(0,0)
+    def turn_to_home(self):
+        self.publisher.send_data_poss(720,720)
 
     def is_active(self):
         return self.active

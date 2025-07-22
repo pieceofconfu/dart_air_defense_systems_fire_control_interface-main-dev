@@ -64,9 +64,69 @@ class Balloon:
     def get_center_y(self):
         return (self.y1 + self.y2) / 2
     
-    def get_degree_x(self):
-        return int(((self.x1 + self.x2)/8.5)+177) % 360
+    # def get_degree_x(self):
+    #     # return int(((self.x1 + self.x2)/8.5)+177) % 360
+    #     """Balonun ekranın ortasına göre yatay (X) açı farkını derece olarak verir."""
+    #     screen_width = 1541
+    #     fov_x = 90.0  # Kamera yatay açısı
+    #     screen_center_x = screen_width / 2
 
-    def get_degree_y(self):
-        return int(68-(int((self.y1+self.y2)/2)-455.5)*(60/911))
+    #     balon_merkezi_x = (self.x1 + self.x2) / 2
+    #     piksel_diff_x = balon_merkezi_x - screen_center_x  # Sağ pozitif, sol negatif
+
+    #     distance_x = (piksel_diff_x / screen_width) * fov_x
+    #     return round(distance_x)
     
+    def get_degree_x(self):
+        screen_width = 1541
+        fov_x = 90.0  # Kamera yatay açısı
+        screen_center_x = screen_width / 2
+
+        balon_merkezi_x = (self.x1 + self.x2) / 2
+        piksel_diff_x = balon_merkezi_x - screen_center_x
+
+        # Katsayı ile hassaslık azaltılıyor
+        scale_factor_x = 0.5
+        distance_x = (piksel_diff_x / screen_width) * fov_x * scale_factor_x
+        
+        # HATA PAYI EKLENDİ
+        tolerance = 0.2
+        if abs(distance_x) <= tolerance:
+            return 0
+
+        return int(distance_x * 1000)
+    # Sağ pozitif, sol negatif olacak şekilde tersleniyor
+
+
+
+    # def get_degree_y(self):
+    #     # return int(68-(int((self.y1+self.y2)/2)-455.5)*(60/911))
+    #     """Balonun ekranın ortasına göre dikey (Y) açı farkını derece olarak verir."""
+    #     screen_height = 911
+    #     fov_y = 60.0  # Kamera dikey açısı
+    #     screen_center_y = screen_height / 2
+
+    #     balon_merkezi_y = (self.y1 + self.y2) / 2
+    #     piksel_diff_y = screen_center_y- balon_merkezi_y  # Yukarı pozitif, aşağı negatif
+
+    #     distance_y = int((piksel_diff_y / screen_height) * fov_y)
+    #     return round(distance_y)
+            
+    def get_degree_y(self):
+        screen_height = 911
+        fov_y = 60.0  # Kamera dikey açısı
+        screen_center_y = screen_height / 2
+
+        balon_merkezi_y = (self.y1 + self.y2) / 2
+        piksel_diff_y = screen_center_y - balon_merkezi_y
+
+        # Katsayı ile hassaslık azaltılıyor (daha yumuşak)
+        scale_factor_y = 0.5  # Daha düşük = daha yavaş ve yumuşak hareket
+        distance_y = (piksel_diff_y / screen_height) * fov_y * scale_factor_y
+        degree_y = round(distance_y)
+
+        # HATA PAYI EKLENDİ
+        tolerance = 2  # Derece toleransı düşürüldü
+        if abs(degree_y) <= tolerance:
+            return 0
+        return degree_y

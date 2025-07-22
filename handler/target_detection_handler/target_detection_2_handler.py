@@ -41,7 +41,11 @@ class TargetDetection2Handler(ITargetDetectionHandler):
             if(self.center_empty(self.target_baloon_list[0], frame)):
                 self.fire_service.fire_on()
             else:
+                
                 self.fire_service.fire_off()
 
         else:
+            # self.movement_service.dont_move()
+            self.movement_service.turn_to_home()
+            self.movement_service.dont_move()
             self.logger_service.add_log("Hedef aranıyor..")
