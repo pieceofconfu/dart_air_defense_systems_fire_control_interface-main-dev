@@ -2,28 +2,24 @@
 #include <SPI.h>
 #include <mcp2515.h>
 
-#define AS5600_I2C_ADDR 0x36
-#define RAW_ANGLE_MSB 0x0C
-#define RAW_ANGLE_LSB 0x0D
+#define AS5600_I2C_ADDR 0x36  // AS5600 I2C adresi
+#define RAW_ANGLE_MSB 0x0C    // Açının üst 8 biti
+#define RAW_ANGLE_LSB 0x0D    // Açının alt 4 biti
 
-float k = 0.225;
+float k = 0.225;  // Adım başına açı çevirme katsayısı
 int dirPin = 8;
 int stepPin = 9;
 
-float targeted_angle = 0.0;
-int min_degree = 0;
-int max_degree = 360;
+float homee;
+float targeted_angle;
+int current_angle = 0;
 
 struct can_frame canMsg;
 MCP2515 mcp2515(10);
 
-// Reset komutu alındığında zamanı tutacak değişken
-unsigned long resetCommandTime = 0;
-const unsigned long correctionDelay = 3000;  // 3000 ms = 3 saniye
-
 void setup() {
   Serial.begin(115200);
-  Serial.println("Arduino hazır");
+  Serial.println("Arduino Uno hazır");
 
   pinMode(dirPin, OUTPUT);
   pinMode(stepPin, OUTPUT);
@@ -32,86 +28,119 @@ void setup() {
   mcp2515.setBitrate(CAN_125KBPS);
   mcp2515.setNormalMode();
 
+  Serial.println("------- CAN Read ----------");
+  Serial.println("ID  DLC   DATA");
+
   Wire.begin();
 
-  targeted_angle = readAS5600Angle();  // Başlangıç açısını hedef yap
-  Serial.print("Başlangıç hedef açı: ");
+  // Başlangıç açısı
+  homee = readAS5600Angle();
+  Serial.print("Başlangıç Açısı: ");
+  Serial.println(homee);
+
+  float hedef_aci = 60.0;
+  float fark = hedef_aci - homee;
+
+  if (fark > 180) fark -= 360;
+  else if (fark < -180) fark += 360;
+
+  targeted_angle = homee + fark;
+  if (targeted_angle >= 360) targeted_angle -= 360;
+  else if (targeted_angle < 0) targeted_angle += 360;
+
+  Serial.print("Hedef açıya ulaşmak için gereken fark: ");
+  Serial.println(fark);
+  Serial.print("Gerçek hedef açı: ");
   Serial.println(targeted_angle);
 }
 
 void loop() {
-  // CAN mesaj oku
+  // CAN mesajı geldiğinde
   if (mcp2515.readMessage(&canMsg) == MCP2515::ERROR_OK) {
     if (canMsg.can_id == 0x122) {
-      int16_t gelen_aci = ((uint16_t)canMsg.data[0] << 8) | canMsg.data[1];
+      int16_t gelen_aci_int = ((uint16_t)canMsg.data[0] << 8) | canMsg.data[1];
+      float gelen_aci = (gelen_aci_int / 1000.0);
+      if (gelen_aci_int == 720) {
+        float current_angle = readAS5600Angle();
+        float hedef_aci = 60.0;
+        float fark = hedef_aci - current_angle;
 
-      if (gelen_aci == 720) {
-        resetCommandTime = millis();  // Reset komutu alındı, zamanı kaydet
-        Serial.println("Reset komutu alındı, 3 saniye sonra 240 dereceye dönecek.");
-      } else if (gelen_aci >= -360 && gelen_aci <= 360) {
-        // Eğer reset komutu sonrası 3 saniye geçmemişse, manuel açı komutlarını dikkate alma
-        if (millis() - resetCommandTime > correctionDelay) {
-          targeted_angle = normalizeAngle(targeted_angle + gelen_aci);
-          Serial.print("Yeni hedef açı (toplam): ");
-          Serial.println(targeted_angle);
-        } else {
-          Serial.println("Reset sonrası düzeltme süresi, manuel açı dikkate alınmadı.");
-        }
+        if (fark > 180) fark -= 360;
+        else if (fark < -180) fark += 360;
+
+        targeted_angle = current_angle + fark;
+
+        if (targeted_angle >= 360) targeted_angle -= 360;
+        else if (targeted_angle < 0) targeted_angle += 360;
+
+        Serial.println("CAN'den 0 geldi -> 187 dereceye yönleniliyor.");
+        Serial.print("Mevcut açı: ");
+        Serial.println(current_angle);
+        Serial.print("Hedef açı: ");
+        Serial.println(targeted_angle);
+      }
+      else if (gelen_aci >= -360 && gelen_aci <= 360) {
+        targeted_angle += gelen_aci;
+        if (targeted_angle >= 360) targeted_angle -= 360;
+        else if (targeted_angle < 0) targeted_angle += 360;
+
+        Serial.print("Yeni hedef açı (toplam): ");
+        Serial.println(targeted_angle);
       } else {
         Serial.println("Geçersiz açı verisi!");
       }
     }
   }
 
-  // Reset sonrası bekleme süresi dolduysa, hedef açı 240 dereceye set et
-  if (resetCommandTime != 0 && (millis() - resetCommandTime) > correctionDelay) {
-    targeted_angle = 240.0;
-    resetCommandTime = 0;  // Sıfırla ki sürekli atanmasın
-    Serial.println("Otomatik düzeltme: Hedef açı 240 dereceye ayarlandı.");
-  }
-
-  // Seri porttan manuel açı ayarı (sadece reset sonrası bekleme süresi dolduysa)
+  // Seri porttan manuel açı ayarlama
   if (Serial.available() > 0) {
     int input = Serial.parseInt();
-    if (input >= min_degree && input <= max_degree) {
-      if (resetCommandTime == 0) { // Reset sonrası bekleme sırasında engelle
-        targeted_angle = input;
-        Serial.print("Yeni hedef açı (manuel): ");
-        Serial.println(targeted_angle);
-      } else {
-        Serial.println("Reset sonrası düzeltme süresi, manuel giriş engellendi.");
-      }
+    if (input >= 0 && input <= 360) {
+      targeted_angle = input;
+      Serial.print("Yeni hedef açı (manuel): ");
+      Serial.println(targeted_angle);
     } else {
       Serial.println("Geçersiz giriş!");
     }
   }
 
-  // Hedefe adım adım git
-  moveStepToTarget();
-  delay(50);
+  // Hedefe hareket
+  moveToTargetAngle();
 }
 
-void moveStepToTarget() {
-  float current_angle = readAS5600Angle();
-  float angle_diff = normalizeAngle(targeted_angle - current_angle);
+void moveToTargetAngle() {
+  float converted_angle = readAS5600Angle();
+  float angle_diff = targeted_angle - converted_angle;
 
+  // Açı farkını -180..180 aralığına getir
   if (angle_diff > 180) angle_diff -= 360;
+  else if (angle_diff < -180) angle_diff += 360;
 
-  if (fabs(angle_diff) > 4) {  // Ölü bölge 4 derece
-    bool direction = (angle_diff > 0) ? LOW : HIGH;
-    digitalWrite(dirPin, direction);
+  // Ölü bölge: 1 dereceden küçük farkta hareket etme
+  if (fabs(angle_diff) <= 1.0) {
+    return;
+  }
 
-    int steps = 1;  // Sadece 1 step at
-    int delay_us = 1200;
+  int steps = ceil(fabs(angle_diff) / k);
+  if (steps < 3) steps = 3; // Minimum adım sayısı
 
-    for (int i = 0; i < steps; i++) {
-      digitalWrite(stepPin, HIGH);
-      delayMicroseconds(delay_us);
-      digitalWrite(stepPin, LOW);
-      delayMicroseconds(delay_us);
-    }
+  bool direction = (angle_diff > 0) ? HIGH : LOW; // Bu yönü test et, ters ise değiştir
+  digitalWrite(dirPin, direction);
+
+  int minDelay = 1500;
+  int maxDelay = 2200;
+  int dynamicDelay = map(steps, 0, 100, maxDelay, minDelay);
+  dynamicDelay = constrain(dynamicDelay, minDelay, maxDelay);
+
+  for (int i = 0; i < steps; i++) {
+    digitalWrite(stepPin, HIGH);
+    delayMicroseconds(dynamicDelay);
+    digitalWrite(stepPin, LOW);
+    delayMicroseconds(dynamicDelay);
   }
 }
+
+
 
 float readAS5600Angle() {
   Wire.beginTransmission(AS5600_I2C_ADDR);
@@ -126,10 +155,4 @@ float readAS5600Angle() {
     return (raw_angle / 4095.0) * 360.0;
   }
   return -1;
-}
-
-float normalizeAngle(float angle) {
-  while (angle >= 360.0) angle -= 360.0;
-  while (angle < 0.0) angle += 360.0;
-  return angle;
 }
