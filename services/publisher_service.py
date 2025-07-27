@@ -21,3 +21,19 @@ class IPublisherService(ABC):
     @abstractmethod
     def get_emergency_button_data(self, button_data):
         pass
+    
+    @abstractmethod
+    def get_button1_data(self, button_data):
+        pass
+    
+    @abstractmethod
+    def get_button2_data(self, button_data):
+        pass
+    
+    @abstractmethod
+    def get_button3_data(self, button_data):
+        pass
+    
+    @abstractmethod
+    def get_button4_data(self, button_data):
+        pass

@@ -34,7 +34,14 @@ class IMovementService(ABC):
     def move_to_balloon(self, balloon: Balloon):
         """Balonun konumuna hareket eder."""
         pass
-
+    
+    @abstractmethod
+    def dont_move(self):
+        pass
+    @abstractmethod
+    def turn_to_home(self):
+        pass
+    
     @abstractmethod
     def is_active(self):
         pass
