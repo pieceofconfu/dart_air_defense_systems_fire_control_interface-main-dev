@@ -11,6 +11,11 @@ class PublisherManager(IPublisherService):
         self.pub_y1 = rospy.Publisher('y_pos_topic', Int32, queue_size=10)
         self.pub_shot = rospy.Publisher('shot_topic', Int32, queue_size=10)
         self.sub_emergency = rospy.Subscriber('button_data', Int32, self.get_emergency_button_data, queue_size=10)
+        self.sub_button1 = rospy.Subscriber('button1_data', Int32, self.get_button1_data, queue_size=10)
+        self.sub_button2 = rospy.Subscriber('button2_data', Int32, self.get_button2_data, queue_size=10)
+        self.sub_button3 = rospy.Subscriber('button3_data', Int32, self.get_button3_data, queue_size=10)
+        self.sub_button4 = rospy.Subscriber('button3_data', Int32, self.get_button4_data, queue_size=10)
+
         rospy.init_node('sender_node_pos', anonymous=True)
 
     def send_data_poss(self, x, y):
@@ -54,5 +59,37 @@ class PublisherManager(IPublisherService):
 
     def get_emergency_button_data(self, button_data):
         if button_data.data == 3:
+            #acil durum
             rospy.loginfo(f"Acil DURDURMA butonuna basıldı: {button_data.data}")
             rospy.signal_shutdown("Acil durum nedeniyle sistem kapatıldı.")
+            
+    def get_button1_data(self, button_data):
+        if button_data.data == 10:
+            #buton 1
+            rospy.loginfo(f"Acil DURDURMA butonuna basıldı: {button_data.data}")
+            rospy.signal_shutdown("Acil durum nedeniyle sistem kapatıldı.")
+        
+    def get_button2_data(self, button_data):
+        if button_data.data == 20:
+            #buton 2
+            rospy.loginfo(f"Acil DURDURMA butonuna basıldı: {button_data.data}")
+            rospy.signal_shutdown("Acil durum nedeniyle sistem kapatıldı.")
+
+    def get_button3_data(self, button_data):
+        if button_data.data == 30:
+            #button 3
+            rospy.loginfo(f"Acil DURDURMA butonuna basıldı: {button_data.data}")
+            rospy.signal_shutdown("Acil durum nedeniyle sistem kapatıldı.")
+            
+    def get_button4_data(self, button_data):
+        if button_data.data == 40:
+            #anahtar açık
+            rospy.loginfo(f"Acil DURDURMA butonuna basıldı: {button_data.data}")
+            rospy.signal_shutdown("Acil durum nedeniyle sistem kapatıldı.")
+            
+    def get_button4_data(self, button_data):
+        if button_data.data == 50:
+            #anahtar kapalı
+            rospy.loginfo(f"Acil DURDURMA butonuna basıldı: {button_data.data}")
+            rospy.signal_shutdown("Acil durum nedeniyle sistem kapatıldı.")
+

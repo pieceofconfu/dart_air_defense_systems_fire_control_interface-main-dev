@@ -90,7 +90,7 @@ class Balloon:
         distance_x = (piksel_diff_x / screen_width) * fov_x * scale_factor_x
         
         # HATA PAYI EKLENDİ
-        tolerance = 0.2
+        tolerance = 0.05
         if abs(distance_x) <= tolerance:
             return 0
 
@@ -123,10 +123,10 @@ class Balloon:
         # Katsayı ile hassaslık azaltılıyor (daha yumuşak)
         scale_factor_y = 0.5  # Daha düşük = daha yavaş ve yumuşak hareket
         distance_y = (piksel_diff_y / screen_height) * fov_y * scale_factor_y
-        degree_y = round(distance_y)
+        degree_y = (distance_y)
 
         # HATA PAYI EKLENDİ
-        tolerance = 2  # Derece toleransı düşürüldü
+        tolerance = 0.05  # Derece toleransı düşürüldü
         if abs(degree_y) <= tolerance:
             return 0
-        return degree_y
+        return int(degree_y*-1000)
